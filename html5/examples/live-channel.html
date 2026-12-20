@@ -12,8 +12,7 @@
 <main>
 <h1>Live channel</h1>
 <p>A live channel with the programme card, the programme seek bar, start-over, previous and next programme, and the
-back-to-live button. The player finds your tenant's configuration and programme guide from <code>data-tenant</code> and
-the stream address.</p>
+back-to-live button. The player finds your tenant's configuration and programme guide from your tenant and channel identifiers.</p>
 
 <p class="note" id="sample" hidden>No tenant is set in <code>kit.config.js</code>, so this plays the kit's sample
 channel from <code>serve.py</code>. The code below shows the tag for your own channel.</p>
@@ -31,24 +30,23 @@ channel from <code>serve.py</code>. The code below shows the tag for your own ch
   <li><b>tenant:</b> your organization's short name in ViewStream. It is in every address and embed code that
   <b>Embed &amp; share</b> in ViewStream Studio gives you: <code>/e/&lt;tenant&gt;/live/&lt;channel&gt;</code>.</li>
   <li><b>channel:</b> the channel's short name, the last part of that same address.</li>
-  <li><b>CDN host:</b> the <code>cdn_hostname</code> value in
-  <code>https://player.viewstream.co.il/player/config/&lt;tenant&gt;.json</code>. This page reads it for you.</li>
+  <li><b>Playback URL:</b> the Delivery API publishes it in the selected channel’s <code>playback.src</code>. The example and the code below request it each time you open the player.</li>
 </ul>
+<p>The page’s origin must be allowed to read this site’s Delivery API. For an external website, add its exact origin in the site’s Headless settings in Studio. To test your own channel locally, include your localhost origin and port.</p>
 <p>Live settings, such as how far viewers may rewind or whether the start-over button shows, are the
 <code>live.*</code> keys of your player configuration: see <a href="configuration.html">Player configuration</a> and
 <a href="../docs/OPTIONS.md">docs/OPTIONS.md</a>.</p>
 </main>
 <script src="examples.js"></script>
+<script src="live-source.js"></script>
 <script>
 (function () {
   var X = VSExamples;
-  function tag(cdnHost, tenant, channel) {
-    return { target: '#player', src: 'https://' + cdnHost + '/live/' + tenant + '/' + channel + '/master.m3u8', tenant: tenant, lang: 'en' };
-  }
+  var attrs = {target: '#player', lang: 'en'};
   X.tenantForm('tenantform');
+  X.put('code', VSLiveExample.snippet(X.tenant || 'your-tenant', X.channel, attrs));
   if (!X.tenant) {
     /* The kit's own sample channel, served by serve.py: no tenant, so no configuration and no viewing reports. */
-    X.put('code', X.tagHtml(tag('<cdn-host>', '<tenant>', '<channel>')));
     /* On the web there is no serve.py, so no sample channel: the page shows the code and waits for your tenant. */
     if (!X.local) { document.getElementById('sampleweb').hidden = false; return; }
     document.getElementById('sample').hidden = false;
@@ -56,12 +54,11 @@ channel from <code>serve.py</code>. The code below shows the tag for your own ch
       { config: false, beacon: false, epgUrl: location.origin + '/epg/sample/main.json', channelName: 'Sample Channel' });
     return;
   }
-  X.tenantConfig(X.tenant).then(function (c) {
+  VSLiveExample.mount(X.tenant, X.channel, attrs, X.quiet()).then(function () {
     var note = document.getElementById('mine');
-    note.textContent = 'Playing channel "' + X.channel + '" of tenant "' + X.tenant + '" from ' + c.cdn_hostname + '.' +
+    note.textContent = 'Playing channel "' + X.channel + '" of tenant "' + X.tenant + '".' +
       (X.local ? ' Viewing reports are off while this page runs on your computer.' : ' It counts as a viewing in your statistics.');
     note.hidden = false;
-    X.put('code', X.playerTag(tag(c.cdn_hostname, X.tenant, X.channel), {}, X.quiet()));
   }).catch(function (e) {
     var note = document.getElementById('mine');
     note.textContent = 'Your channel could not start: ' + e.message;

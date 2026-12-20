@@ -6,6 +6,7 @@
 <title>HTML5 Player Workbench</title>
 <link rel="stylesheet" href="theme/my-theme.css" id="theme-css">
 <script src="kit.config.js"></script>
+<script src="examples/live-source.js"></script>
 <style>
   :root { color-scheme: dark; --bg: #11151b; --panel: #1b2129; --line: #323b47; --ink: #eef1f4; --dim: #a7b1bc; --on: #2f6fde; }
   * { box-sizing: border-box; }
@@ -145,12 +146,8 @@
     return start();
   }
   if (s.scenario === 'mine') {
-    fetch(CDN + 'player/config/' + encodeURIComponent(KIT.tenant) + '.json').then(function (r) {
-      if (!r.ok) { throw new Error('tenant "' + KIT.tenant + '" was not found. Check kit.config.js.'); }
-      return r.json();
-    }).then(function (c) {
-      opts.sources = [{ src: 'https://' + c.cdn_hostname + '/live/' + KIT.tenant + '/' + (KIT.channel || 'main') + '/master.m3u8', type: 'application/x-mpegURL' }];
-      opts.tenant = KIT.tenant;
+    VSLiveExample.load(KIT.tenant, KIT.channel || 'main').then(function (live) {
+      Object.assign(opts, live);
       start();
     }).catch(function (e) { status.textContent = 'My channel could not start: ' + e.message; });
     return;

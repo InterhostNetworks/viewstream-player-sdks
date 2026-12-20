@@ -10,7 +10,7 @@
 צריך Python 3 ודפדפן עדכני. אין צורך בחשבון.
 
 ```bash
-cd viewstream-html5-player-sdk-1.3.0
+cd viewstream-html5-player-sdk-1.4.0
 python3 serve.py
 ```
 
@@ -50,6 +50,7 @@ python3 serve.py
 | `docs/EMBED.he.md` | איך מציבים את הנגן בעמוד, האירועים שלו, ואיך פועלות הפרסומות |
 | `reference/vs-vjs.reference.css` | קובץ ה-CSS של הנגן עצמו, לקריאה בלבד, לחיפוש שמות מחלקות |
 | `sample-media/` | הווידאו של הערוץ החי לדוגמה |
+| `CHANGELOG.he.md` | מה השתנה בכל גרסה של הערכה |
 | `LICENSE` | תנאי השימוש בערכה (באנגלית) |
 
 כל מסמך קיים גם באנגלית, באותו שם בלי הסיומת `.he`.

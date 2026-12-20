@@ -2,21 +2,23 @@
 
 # הצבת הנגן בעמוד
 
-בדוגמאות שכאן, החליפו את `<tenant>` ב-slug של הארגון שלכם ב-ViewStream, את `<channel>` בערוץ שלכם, ואת `<cdn-host>`
-בשם המארח של ה-CDN שלכם. שם המארח הוא הערך `cdn_hostname` בכתובת
-`https://player.viewstream.co.il/player/config/<tenant>.json`. אפשר גם להעתיק קוד מוכן מ-ViewStream Studio: פתחו ערוץ,
-קליפ או סרטון והשתמשו ב-**הטמעה ושיתוף**.
+החליפו את `<tenant>` ואת `<channel>` במזהים שלכם ב-ViewStream. אפשר להעתיק את קוד ההטמעה גם מתוך **הטמעה ושיתוף** ב-Studio.
 
 ## ברירת המחדל: iframe
 
 ```html
 <iframe src="https://player.viewstream.co.il/e/<tenant>/live/<channel>"
-        allow="autoplay; fullscreen; picture-in-picture" allowfullscreen
+        allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer-when-downgrade"
         style="aspect-ratio:16/9;width:100%;border:0"></iframe>
 ```
 
 זו ההטמעה המומלצת. ViewStream בוחרת את השידור ואת ההגדרות, ולכן עדכוני נגן ושינויים בשידור מגיעים לאתר שלכם בלי שום
 שינוי מצדכם.
+
+**סרטונים עומדים וריבועיים.** הנגן תמיד מציג את כל התמונה בתוך ה-iframe: סרטון עומד (9:16) ב-iframe של 16:9 מקבל פסים
+בצדדים, אף פעם לא חיתוך. כדי להציג סרטון עומד גדול יותר, תנו ל-iframe את הצורה של הסרטון, למשל `aspect-ratio:9/16;max-height:85vh`.
+הצורה נמצאת ב-API (`display.width`, `display.height`, `display.aspect` של הסרטון) וב-master playlist שלו
+(`#EXT-X-SESSION-DATA` `com.viewstream.source` = `WxH`).
 
 הנתיב הוא `/e/<tenant>/live/<channel>`, `/e/<tenant>/vod/<video id>` או `/e/<tenant>/clip/<clip id>`.
 
@@ -29,29 +31,29 @@
 
 ## תגית נגן, כשהעמוד צריך לתקשר עם הנגן
 
-```html
-<div id="player"></div>
-<script async src="https://player.viewstream.co.il/embed.js"
-        data-target="#player"
-        data-src="https://<cdn-host>/live/<tenant>/<channel>/master.m3u8"
-        data-tenant="<tenant>"
-        data-lang="he"></script>
-```
-
-השתמשו בתגית רק אם העמוד שלכם חייב להאזין לאירועי הנגן או לסדר את עצמו סביב הנגן. תאמו את השימוש עם ViewStream מראש.
-במקרה הזה כתובת השידור קבועה בעמוד שלכם, ולכן שינוי בשידור מחייב שינוי באתר, והגדרות שבעמוד גוברות על התצורה
-שב-Studio.
+אם העמוד צריך להאזין לאירועי הנגן, פתחו את [הדוגמה לערוץ חי](../examples/he/live-channel.html) והעתיקו את הקוד. הוא קורא ל-Delivery API עם מזהי הארגון והערוץ ומעביר את כתובת ה-HLS שהתקבלה אל `embed.js`. הגדרות שהעמוד שולח גוברות על תצורת Studio.
 
 | מאפיין | משמעות |
 |---|---|
 | `data-config` | תצורת נגן בעלת שם |
-| `data-skin` | סקין מובנה (`classic`, `cinema`, `neon`, `glass`, `minimal`, `emoji`, `retro`) או מזהה סקין מתוך `/skins/` |
+| `data-skin` | סקין מובנה (`classic`, `cinema`, `neon`, `glass`, `minimal`, `emoji`, `retro`, `round`) או מזהה סקין מתוך `/skins/` |
 | `data-lang` | `he`, `en`, `ru` או `ar` |
 | `data-autoplay="1"` יחד עם `data-muted="1"` | ניגון אוטומטי. דפדפנים מאפשרים אותו רק במצב מושתק |
 | `data-aspect` | למשל `16:9` |
+| `data-shape` | `auto` (צורת הסרטון עצמו), `landscape` (16:9) או `portrait` (9:16); ברירת מחדל: תצורת הנגן |
 | `data-width` | רוחב מרבי בפיקסלים |
 
 הרשימה המלאה נמצאת במסמך [OPTIONS.he.md](OPTIONS.he.md).
+
+ב-`<iframe>` ‏(`https://player.viewstream.co.il/e/...`) הנגן ממלא את המסגרת שנתתם ומציג את כל התמונה. כדי שהמסגרת תקבל את
+צורת הנגן (16:9, ‏9:16, או צורת הסרטון עצמו ב-`auto`), הוסיפו פעם אחת בעמוד:
+
+```html
+<script src="https://player.viewstream.co.il/embed-resize.js" async></script>
+```
+
+הסקריפט מאזין להודעה של הנגן `{type: "vs:shape", shape, aspect, width, height}`. ‏`?shape=` בקישור של ה-iframe קובע את
+הצורה למסגרת הזאת.
 
 ## אירועים
 

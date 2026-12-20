@@ -10,7 +10,7 @@ with live, video and ads, on your own computer.
 You need Python 3 and a modern browser. No account is needed.
 
 ```bash
-cd viewstream-html5-player-sdk-1.3.0
+cd viewstream-html5-player-sdk-1.4.0
 python3 serve.py
 ```
 
@@ -47,6 +47,7 @@ The examples and the configurator also run live, with no download: <https://play
 | `docs/EMBED.md` | How the player goes on a page, its events, and how ads work |
 | `reference/vs-vjs.reference.css` | The player's own CSS, read-only, for looking up class names |
 | `sample-media/` | The sample live channel's video |
+| `CHANGELOG.md` | What changed in each version of the kit |
 | `LICENSE` | The terms for using the kit |
 
 Every document is also available in Hebrew, under the same name with `.he` before `.md`.

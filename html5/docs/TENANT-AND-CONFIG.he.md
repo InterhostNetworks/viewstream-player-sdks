@@ -35,30 +35,15 @@ window.VS_KIT = {
 | דרך | מתי משתמשים בה | מה כותבים |
 |---|---|---|
 | **iframe** | כמעט תמיד. ViewStream בוחרת את השידור ואת ההגדרות, ולכן שום דבר באתר שלכם לא משתנה כשהם משתנים | הכתובת `https://player.viewstream.co.il/e/<tenant>/live/<channel>` בתוך `<iframe>` |
-| **תגית נגן** | כשהעמוד שלכם חייב להאזין לאירועי הנגן או לסדר את עצמו סביב הנגן. תאמו זאת עם ViewStream מראש | תגית `<script>` אחת של `embed.js` עם `data-src` ועם `data-tenant` |
+| **תגית נגן** | כשהעמוד שלכם חייב להאזין לאירועי הנגן או לסדר את עצמו סביב הנגן. תאמו זאת עם ViewStream מראש | בקשה ל-Delivery API ותגית `embed.js` |
 | **קישור לשיתוף** | כשצריך רק קישור לשליחה או לפרסום | הכתובת `https://player.viewstream.co.il/w/<tenant>/live/<channel>` |
 
 בכל אחת מהכתובות, במקום `live/<channel>` אפשר לכתוב גם `vod/<video id>` או `clip/<clip id>`. הפעולה **הטמעה ושיתוף**
 ב-Studio כותבת לכם את שלוש הדרכים, עם המזהים הנכונים.
 
-לתגית הנגן צריך גם את **שם המארח של ה-CDN** שלכם. זהו הערך `cdn_hostname` בתצורה שלכם (הכתובת משלב 1). כתובת השידור
-של ערוץ חי היא:
+פתחו את [הדוגמה לערוץ חי](../examples/he/live-channel.html) והעתיקו את הקוד לעמוד. בכל טעינה הוא מבקש את פרטי הערוץ מה-Delivery API ומעביר לנגן את הערך `playback.src` בדיוק כפי שפורסם. המזהים של הארגון והערוץ משמשים גם לאיתור לוח השידורים. פרטי ההטמעה מופיעים ב-[EMBED.he.md](EMBED.he.md).
 
-```
-https://<cdn-host>/live/<tenant>/<channel>/master.m3u8
-```
-
-```html
-<div id="player"></div>
-<script async src="https://player.viewstream.co.il/embed.js"
-        data-target="#player"
-        data-src="https://<cdn-host>/live/<tenant>/<channel>/master.m3u8"
-        data-tenant="<tenant>"
-        data-lang="he"></script>
-```
-
-מתוך `data-tenant` וכתובת השידור הנגן מוצא בעצמו את התצורה שלכם ואת לוח השידורים שלכם. דוגמאות עובדות:
-`examples/iframe.html`, `examples/live-channel.html` ו-`examples/player-tag.html`. פירוט נוסף: [EMBED.he.md](EMBED.he.md).
+כדי לקרוא את פרטי הערוץ מהדפדפן, כתובת האתר שלכם צריכה להיות מורשית לקריאת ה-Delivery API. לאתר חיצוני, הוסיפו את ה-origin המדויק בהגדרות Headless של האתר ב-Studio. לבדיקה מקומית הוסיפו גם את כתובת ה-localhost והפורט שבהם אתם משתמשים.
 
 ## 3. איפה מגדירים את התכונות
 
@@ -90,11 +75,10 @@ https://<cdn-host>/live/<tenant>/<channel>/master.m3u8
 המפתח `configDoc` בתוך `data-options` הוא תצורה חלקית שהנגן ממזג מעל התצורה שפרסמתם. השתמשו בו כדי לנסות שינוי
 בעמוד בדיקה:
 
-```html
-<script async src="https://player.viewstream.co.il/embed.js"
-        data-src="https://<cdn-host>/live/<tenant>/<channel>/master.m3u8"
-        data-tenant="<tenant>"
-        data-options='{"configDoc": {"controls": {"speed": false}, "live": {"max_seek_back_s": 300}}}'></script>
+בדוגמה שהעתקתם, העבירו את האובייקט הבא כפרמטר האחרון של `mountLiveChannel`.
+
+```json
+{"configDoc": {"controls": {"speed": false}, "live": {"max_seek_back_s": 300}}}
 ```
 
 כשאתם מרוצים, קבעו את אותם מפתחות ב-Studio והסירו את `configDoc` מהעמוד. הגדרות שנשארות בעמוד ממשיכות לגבור על
@@ -109,17 +93,19 @@ Studio, וקל לשכוח את זה.
 
 | מה רוצים | מה קובעים |
 |---|---|
-| מראה מוכן | `skin` (`classic`, `cinema`, `neon`, `glass`, `minimal`, `emoji`, `retro`, או מזהה מתוך [ספריית הסקינים](https://player.viewstream.co.il/skins/)) |
+| מראה מוכן | `skin` (`classic`, `cinema`, `neon`, `glass`, `minimal`, `emoji`, `retro`, `round`, או מזהה מתוך [ספריית הסקינים](https://player.viewstream.co.il/skins/)) |
 | מראה משלכם | מעצבים בסביבת העבודה ושולחים אלינו: [THEMING.he.md](THEMING.he.md) |
 | צבע המותג, לוגו וסימן מים | `branding.color`, `branding.logo`, `branding.logo_position`, `branding.watermark` |
 | מראה כהה, בהיר או לפי המכשיר | `theme` |
 | שפת הנגן | `lang` (`he`, `en`, `ru`, `ar`) |
-| הסתרה או הצגה של כפתור | `controls.*`: `speed`, `quality_menu`, `captions`, `chapters`, `share`, `pip`, `cast`, `fullscreen`, `volume`, `seek_buttons`, `stats` |
+| הסתרה או הצגה של כפתור | `controls.*`: `speed`, `quality_menu`, `captions`, `chapters`, `share`, `pip`, `cast`, `fullscreen`, `volume`, `seek_buttons`, `stats`, `settings` (גלגל ההגדרות) |
 | ניגון שמתחיל מעצמו | `controls.autoplay_muted`. דפדפנים מאפשרים ניגון אוטומטי רק במצב מושתק |
 | כתוביות מההתחלה | `playback.captions_default: "on"` יחד עם `playback.captions_lang` |
 | כתוביות גדולות או בניגודיות גבוהה | `playback.captions_style` |
 | הצופים ממשיכים מהמקום שבו עצרו | `playback.resume` |
 | כרטיס התוכנית ופס התוכנית בשידור חי | `live.epg_overlay`, `live.programme_bar` |
+| פאנל נשלף עם לוח השידורים של היום | `guide_panel.enabled`, `guide_panel.channel`, `guide_panel.title`, `guide_panel.side` |
+| צורת הנגן: לפי הסרטון (`auto`), תמיד 16:9 (`landscape`) או תמיד 9:16 (`portrait`) | `layout.shape` |
 | התחלה מחדש, התוכנית הקודמת והתוכנית הבאה | `live.start_over_button`, `live.prev_next_buttons` |
 | הגבלה של החזרה אחורה בערוץ חי | `live.max_seek_back_s` (הערך `0` פירושו שידור חי בלבד) |
 | כפתור התחלה מחדש בערוצים בלי לוח שידורים | `live.restart_button`, `live.restart_back_s` |
@@ -149,7 +135,7 @@ Studio, וקל לשכוח את זה.
 | מה רואים | הסיבה הסבירה |
 |---|---|
 | התשובה "Not found" בכתובת `/player/config/<tenant>.json` | שם ה-tenant שגוי, או שעדיין אין תצורת נגן |
-| הנגן נטען אבל השידור לא מתנגן | שם המארח של ה-CDN או שם הערוץ ב-`data-src` שגוי. העתיקו את הכתובת מ-Studio |
+| הנגן נטען אבל השידור לא מתנגן | בדקו את מזהי הארגון והערוץ ואת פרטי השידור שפורסמו בתשובת ה-Delivery API |
 | הניגון נדחה (האירוע `vsdeny`) | כלל צפייה דחה אותו: טוקן, מדינה או חסימת שידור. פנו לאיש הקשר שלכם ב-ViewStream |
 | הנגן עובד באתר אחד ומסרב לנגן באתר אחר | האתר השני חסר ברשימה `embed.allowed_domains` |
 | להגדרה ב-Studio אין השפעה | העמוד קובע את אותו דבר במאפיין `data-*` או ב-`configDoc`, והעמוד גובר |

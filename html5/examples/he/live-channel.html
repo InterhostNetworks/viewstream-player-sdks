@@ -12,7 +12,7 @@
 <main>
 <h1>ערוץ חי</h1>
 <p>ערוץ חי עם כרטיס התוכנית, פס התוכנית, התחלה מחדש, התוכנית הקודמת והתוכנית הבאה, וכפתור החזרה לשידור החי. הנגן מוצא
-את התצורה ואת לוח השידורים של הארגון שלכם מתוך <code>data-tenant</code> וכתובת השידור.</p>
+את התצורה ואת לוח השידורים של הארגון שלכם מתוך <code>data-tenant</code> והערוץ שבחרתם.</p>
 
 <p class="note" id="sample" hidden>לא הוגדר tenant בקובץ <code>kit.config.js</code>, ולכן מתנגן כאן הערוץ לדוגמה של הערכה
 מתוך <code>serve.py</code>. הקוד שלמטה מציג את התגית לערוץ שלכם.</p>
@@ -30,24 +30,23 @@
   <li><b>tenant:</b> השם הקצר של הארגון שלכם ב-ViewStream. הוא מופיע בכל כתובת ובכל קוד הטמעה שהפעולה
   <b>הטמעה ושיתוף</b> ב-ViewStream Studio נותנת לכם: <code>/e/&lt;tenant&gt;/live/&lt;channel&gt;</code>.</li>
   <li><b>channel:</b> השם הקצר של הערוץ, החלק האחרון של אותה כתובת.</li>
-  <li><b>שם המארח של ה-CDN:</b> הערך <code>cdn_hostname</code> בכתובת
-  <code>https://player.viewstream.co.il/player/config/&lt;tenant&gt;.json</code>. העמוד הזה קורא אותו בשבילכם.</li>
+  <li><b>כתובת השידור:</b> ה-Delivery API מחזיר אותה בשדה <code>playback.src</code> של הערוץ שבחרתם. הדוגמה והקוד להעתקה מבקשים אותה בכל פתיחה.</li>
 </ul>
+<p>כדי לקרוא את פרטי הערוץ מהדפדפן, כתובת האתר שלכם צריכה להיות מורשית לקריאת ה-Delivery API. לאתר חיצוני, הוסיפו את ה-origin המדויק בהגדרות Headless של האתר ב-Studio. לבדיקה מקומית הוסיפו גם את כתובת ה-localhost והפורט שבהם אתם משתמשים.</p>
 <p>הגדרות השידור החי, למשל כמה רחוק הצופים יכולים לחזור אחורה או אם כפתור ההתחלה מחדש מוצג, הן מפתחות
 <code>live.*</code> בתצורת הנגן שלכם: ראו <a href="configuration.html">תצורת נגן</a> ואת המסמך
 <a href="../../docs/OPTIONS.he.md">docs/OPTIONS.he.md</a>.</p>
 </main>
 <script src="../examples.js"></script>
+<script src="../live-source.js"></script>
 <script>
 (function () {
   var X = VSExamples;
-  function tag(cdnHost, tenant, channel) {
-    return { target: '#player', src: 'https://' + cdnHost + '/live/' + tenant + '/' + channel + '/master.m3u8', tenant: tenant, lang: 'he' };
-  }
+  var attrs = {target: '#player', lang: 'he'};
   X.tenantForm('tenantform');
+  X.put('code', VSLiveExample.snippet(X.tenant || 'your-tenant', X.channel, attrs));
   if (!X.tenant) {
     /* הערוץ לדוגמה של הערכה, מתוך serve.py: אין tenant, ולכן אין תצורה ואין דיווחי צפייה. */
-    X.put('code', X.tagHtml(tag('<cdn-host>', '<tenant>', '<channel>')));
     /* באתר אין serve.py ולכן אין ערוץ לדוגמה: העמוד מציג את הקוד ומחכה ל-tenant שלכם. */
     if (!X.local) { document.getElementById('sampleweb').hidden = false; return; }
     document.getElementById('sample').hidden = false;
@@ -55,12 +54,11 @@
       { config: false, beacon: false, epgUrl: location.origin + '/epg/sample/main.json', channelName: 'ערוץ לדוגמה' });
     return;
   }
-  X.tenantConfig(X.tenant).then(function (c) {
+  VSLiveExample.mount(X.tenant, X.channel, attrs, X.quiet()).then(function () {
     var note = document.getElementById('mine');
-    note.textContent = 'מתנגן הערוץ "' + X.channel + '" של ה-tenant "' + X.tenant + '" מתוך ' + c.cdn_hostname + '.' +
+    note.textContent = 'מתנגן הערוץ "' + X.channel + '" של ה-tenant "' + X.tenant + '".' +
       (X.local ? ' דיווחי הצפייה כבויים כל עוד העמוד רץ במחשב שלכם.' : ' הצפייה נספרת בסטטיסטיקות שלכם.');
     note.hidden = false;
-    X.put('code', X.playerTag(tag(c.cdn_hostname, X.tenant, X.channel), {}, X.quiet()));
   }).catch(function (e) {
     var note = document.getElementById('mine');
     note.textContent = 'הערוץ שלכם לא התחיל: ' + e.message;

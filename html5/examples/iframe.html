@@ -45,7 +45,7 @@ clip or video and use <b>Embed &amp; share</b>.</p>
   var src = X.cdn + 'e/' + tenant + '/live/' + channel + '?lang=en';
   X.put('code',
     '<iframe src="' + src + '"\n' +
-    '        allow="autoplay; fullscreen; picture-in-picture" allowfullscreen\n' +
+    '        allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer-when-downgrade"\n' +
     '        style="aspect-ratio:16/9;width:100%;border:0"></iframe>');
   X.tenantForm('tenantform');
   if (!X.tenant) { document.getElementById(X.local ? 'need' : 'needweb').hidden = false; return; }
@@ -54,6 +54,7 @@ clip or video and use <b>Embed &amp; share</b>.</p>
   f.src = X.cdn + 'e/' + encodeURIComponent(X.tenant) + '/live/' + encodeURIComponent(X.channel) + '?lang=en';
   f.allow = 'autoplay; fullscreen; picture-in-picture';
   f.allowFullscreen = true;
+  f.referrerPolicy = 'no-referrer-when-downgrade';   /* the player reports the full address of this page, not only the site */
   f.style.cssText = 'aspect-ratio:16/9;width:100%;border:0';
   document.getElementById('stage').appendChild(f);
 })();

@@ -52,7 +52,7 @@ single video.
 
 | Key | Default | Values and meaning |
 |---|---|---|
-| `skin` | `classic` | `classic`, `cinema`, `neon`, `glass`, `minimal`, `emoji`, `retro`, or a skin id from the [skin library](https://player.viewstream.co.il/skins/) |
+| `skin` | `classic` | `classic`, `cinema`, `neon`, `glass`, `minimal`, `emoji`, `retro`, `round`, or a skin id from the [skin library](https://player.viewstream.co.il/skins/) |
 | `theme` | `auto` | `auto`, `light`, `dark` |
 | `lang` | `he` | `he`, `en`, `ru`, `ar` |
 | `big_play_button` | on | Play icon in the center before the first play |
@@ -87,7 +87,7 @@ All are on or off.
 | `controls.loop` | off | Play again from the start |
 | `controls.speed` | on | Speed menu: 0.5× to 2× |
 | `controls.quality_menu` | on | Quality menu |
-| `controls.captions` | on | Subtitles menu |
+| `controls.captions` | on | Subtitles button and menu. A subtitle track is offered only once the player has found at least one cue in it, so an empty track never shows a button |
 | `controls.chapters` | on | Chapters |
 | `controls.share` | on | Share button, where there is a page to share |
 | `controls.pip` | on | Picture-in-picture |
@@ -96,6 +96,7 @@ All are on or off.
 | `controls.volume` | on | Volume |
 | `controls.seek_buttons` | on | Back and forward 10 seconds |
 | `controls.stats` | on | Technical stats panel in the settings menu |
+| `controls.settings` | on | The settings gear and its menu (speed, quality, subtitles, chapters). Off: no gear; the round skin's speed and subtitles buttons stay |
 
 ### Playback
 
@@ -127,6 +128,23 @@ All are on or off.
 | `live.max_seek_back_s` | empty | How far viewers can rewind. Empty: the whole window. `0`: live only. Or 60–86400 seconds |
 | `live.restart_button` | off | Restart button, for channels with no programme guide |
 | `live.restart_back_s` | `0` | How far it jumps. `0`: the start of the window. Up to 86400 seconds |
+
+With the `round` skin and `live.programme_bar` on, the bar also shows how far into the programme the viewer is, the
+programme's length and the time left. While a seek into the recording loads, every skin keeps the last frame on screen
+instead of a black picture.
+
+### Sliding guide panel
+
+A handle on one edge of the player slides a panel over the picture with today's programmes of one channel. The programme
+on air is marked. It works with every skin, on live channels and on videos. The guide loads only when the viewer first
+opens the panel. The panel is hidden during video ads and on players narrower than 300 pixels.
+
+| Key | Default | Values and meaning |
+|---|---|---|
+| `guide_panel.enabled` | off | Show the handle and the panel |
+| `guide_panel.channel` | empty | The channel whose guide is listed. Empty: the live channel being played. A video player needs a channel here |
+| `guide_panel.title` | empty | Title on the handle and the panel, up to 40 characters. Empty: the player's own text |
+| `guide_panel.side` | `left` | `left` or `right`: the edge the panel slides from |
 
 ### Video
 
@@ -209,7 +227,9 @@ These go on the `embed.js` tag and override the configuration. In this list, `da
 | `data-theme` | `auto`, `light`, `dark` |
 | `data-lang` | `he`, `en`, `ru`, `ar` |
 | `data-accent`, `data-accent-fg`, `data-focus` | Accent, its text color, and focus ring |
-| `data-aspect` | `16:9`, `4:3`, `1:1`, `9:16`, `21:9` |
+| `data-aspect` | `16:9`, `4:3`, `1:1`, `9:16`, `21:9`. Without it the player follows the video's own shape; a vertical video is at most 85% of the screen height |
+| `data-shape` | `auto`, `landscape` (16:9) or `portrait` (9:16). Wins over the player configuration's `layout.shape`; `data-aspect` wins over it. `auto` follows the video's own shape |
+| `data-fill="1"` | Fill the box given by `data-target` (any shape); a video of another shape is shown whole, with bars at the sides or top and bottom |
 | `data-width` | Maximum width in pixels |
 | `data-skin-menu="1"` | Let viewers change the skin in the settings menu |
 | `data-label` | Screen reader label |
@@ -291,6 +311,7 @@ all standard Video.js events work. The player adds these. Their details can chan
 |---|---|
 | `vs:qualitychange`, `vs:captionchange`, `vs:audiochange` | The viewer changed quality, subtitles or audio |
 | `vs:skinchange`, `vs:themechange` | The skin or the theme changed |
+| `vs:captiontracks` | The set of subtitle tracks offered to the viewer changed, for example when a track was found to hold cues |
 | `vs:menuopen`, `vs:cast`, `vs:resume` | A menu opened, casting changed, or playback resumed from a saved position |
 | `vsdeny` | The CDN refused playback, for example for a token, geo or blackout reason |
 | `vsreconnect`, `vstokenrefresh` | The player reconnected, or renewed its token |
@@ -306,5 +327,6 @@ Please read from the player. Don't change its source or its settings from your p
 | `window.VSEmbed` | `{version, players}`: every player the loader created |
 | `player.vs.qualities()`, `player.vs.qualityLabel()` | Available qualities, and the current one |
 | `player.vs.captionTracks()`, `player.vs.captionIndex()` | Subtitle tracks, and the current one |
+| `player.vs.captionCues.state()` | Each subtitle track with its check state: `pending` (being checked), `ok` (holds cues), `empty` (no cues, not offered) |
 | `player.vs.audioTracks()` | Audio tracks |
 | `player.vs.skin()` | The current skin |

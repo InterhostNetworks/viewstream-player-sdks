@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HTML5 Player Configurator</title>
 <script src="kit.config.js"></script>
+<script src="examples/live-source.js"></script>
 <!-- the skin library's list of names; the configurator works without it (the seven built-in skins stay) -->
 <script src="https://player.viewstream.co.il/skins/skins.js"></script>
 <style>
@@ -17,13 +18,14 @@
   header p { margin: 0; color: var(--dim); flex: 1 1 320px; }
   main { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 16px; padding: 16px; align-items: start; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } .stage { position: static !important; order: -1; } }
-  fieldset { margin: 0 0 12px; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  main > * { min-width: 0; }
+  fieldset { min-width: 0; margin: 0 0 12px; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
   legend { padding: 0 6px; font-weight: 600; }
-  .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
   .row > span:first-child { flex: 0 0 132px; color: var(--dim); }
   .row select, .row input[type=text], .row input[type=url] { flex: 1; min-width: 0; }
   select, input[type=text], input[type=url] { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
-  label.chk { display: flex; align-items: center; gap: 8px; margin: 4px 0; cursor: pointer; }
+  label.chk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0; cursor: pointer; }
   .hint { margin: 6px 0 0; color: var(--dim); font-size: 13px; }
   .key { color: var(--dim); font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin-inline-start: auto; }
   .stage { position: sticky; top: 12px; min-width: 0; }
@@ -135,6 +137,7 @@
     { g: 'Controls', k: 'controls.volume', l: 'Volume', t: B, d: true },
     { g: 'Controls', k: 'controls.seek_buttons', l: 'Back and forward 10 s', t: B, d: true },
     { g: 'Controls', k: 'controls.stats', l: 'Technical stats panel', t: B, d: true },
+    { g: 'Controls', k: 'controls.settings', l: 'Settings gear', t: B, d: true },
 
     { g: 'Playback', k: 'playback.start_rung', l: 'Starting quality', t: S, d: 'auto', o: [['auto', 'Automatic'], ['highest', 'Highest'], ['lowest', 'Lowest'], ['1080p', '1080p'], ['720p', '720p'], ['480p', '480p'], ['360p', '360p']] },
     { g: 'Playback', k: 'playback.captions_default', l: 'Subtitles from the start', t: S, d: '', o: [['', 'Off until the viewer turns them on'], ['on', 'On']] },
@@ -295,11 +298,12 @@
         hidden: { epgUrl: location.origin + '/epg/sample/main.json', channelName: 'Sample Channel' },
         note: "This is the kit's sample channel from serve.py. Choose My live channel for the tag of your own channel." };
     }
-    /* your own live channel: the address is built from your tenant, so it is always a ViewStream stream */
+    /* Only reuse the Delivery response for the selected channel and tenant. */
     if (!st.tenant) { return { error: 'Type your tenant and press Connect my tenant.' }; }
     if (!PUB || PUB._tenant !== st.tenant) { return { error: 'Press Connect my tenant to look up "' + st.tenant + '".' }; }
-    if (!PUB.cdn_hostname) { return { error: 'Your configuration names no CDN host. Ask your ViewStream contact.' }; }
-    return { attrs: { src: 'https://' + PUB.cdn_hostname + '/live/' + st.tenant + '/' + st.channel + '/master.m3u8', tenant: st.tenant }, options: {}, hidden: {} };
+    if (PUB._channel === st.channel && PUB._liveError) return { error: PUB._liveError };
+    if (!PUB._live || PUB._live.channel !== st.channel) { return { error: 'Press Connect my tenant to load this channel.' }; }
+    return { attrs: {}, options: PUB._live, hidden: {} };
   }
 
   /* ------------------------------------------------------------ the code that is shown */
@@ -322,13 +326,18 @@
     if (st.aspect) { attrs.aspect = st.aspect; }
     if (+st.width) { attrs.width = st.width; }
     if (st.inTag && Object.keys(doc).length) { options.configDoc = doc; }
-    put('outTag', tagHtml(attrs, options) + (src.note ? '\n\n' + src.note : ''));
+    if (st.source === 'mine') {
+      const overrides = st.inTag && Object.keys(doc).length ? {configDoc: doc} : {};
+      put('outTag', VSLiveExample.snippet(st.tenant, st.channel, attrs, overrides));
+    } else {
+      put('outTag', tagHtml(attrs, options) + (src.note ? '\n\n' + src.note : ''));
+    }
     if (st.source === 'mine') {
       var q = ['lang=' + val(field('lang'))];
       if (st.config) { q.push('config=' + st.config); }
       if (val(field('controls.autoplay_muted'))) { q.push('autoplay=1'); }
       put('outIframe', '<iframe src="' + CDN + 'e/' + encodeURIComponent(st.tenant) + '/live/' + encodeURIComponent(st.channel) + '?' + q.join('&') + '"\n' +
-        '        allow="autoplay; fullscreen; picture-in-picture" allowfullscreen\n' +
+        '        allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer-when-downgrade"\n' +
         '        style="aspect-ratio:16/9;width:100%;border:0"></iframe>');
     }
   }
@@ -387,19 +396,32 @@
   function soon() { clearTimeout(timer); timer = setTimeout(render, 300); }
 
   /* ------------------------------------------------------------ your tenant */
+  var latestLookup = 0;
   function connect() {
+    var lookup = ++latestLookup;
     var st = page(), note = $('tenantnote');
     if (!st.tenant) { if (PUB) { reset(null); } note.textContent = ''; render(); return; }
     note.textContent = 'Looking up "' + st.tenant + '"…';
-    fetch(CDN + 'player/config/' + encodeURIComponent(st.tenant) + (st.config ? '/' + st.config : '') + '.json').then(function (r) {
+    var policy = fetch(CDN + 'player/config/' + encodeURIComponent(st.tenant) + (st.config ? '/' + st.config : '') + '.json').then(function (r) {
       if (!r.ok) { throw new Error(st.config ? 'configuration "' + st.config + '" of tenant "' + st.tenant + '" was not found' : 'tenant "' + st.tenant + '" was not found'); }
       return r.json();
-    }).then(function (c) {
+    });
+    var playback = st.source === 'mine' ? VSLiveExample.load(st.tenant, st.channel).then(function (live) {
+      return {live: live};
+    }, function (error) { return {error: error.message}; }) : Promise.resolve({});
+    Promise.all([policy, playback]).then(function (values) {
+      if (lookup !== latestLookup) return;
+      var c = values[0];
+      if (!c || c.tenant !== st.tenant) throw new Error('configuration tenant mismatch');
+      c._channel = st.channel;
+      c._live = values[1].live;
+      c._liveError = values[1].error;
       c._tenant = st.tenant;
       reset(c);
-      note.textContent = 'Connected: "' + st.tenant + '"' + (st.config ? ', configuration "' + st.config + '"' : '') + (c.cdn_hostname ? ', CDN host ' + c.cdn_hostname : '') + '.';
+      note.textContent = 'Connected: "' + st.tenant + '"' + (st.config ? ', configuration "' + st.config + '"' : '') + '.';
       render();
     }).catch(function (e) {
+      if (lookup !== latestLookup) return;
       if (PUB) { reset(null); }   /* leave a tenant that was connected; keep your choices when none was */
       note.textContent = 'Not connected: ' + e.message + '.';
       render();

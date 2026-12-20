@@ -55,14 +55,6 @@
      while the page runs on your computer. On your site, leave them on: do not copy this option. */
   function quiet() { return LOCAL ? { beacon: false } : {}; }
 
-  /* Your tenant's public player configuration. It also names your CDN host (cdn_hostname). */
-  function tenantConfig(tenant) {
-    return fetch(CDN + 'player/config/' + encodeURIComponent(tenant) + '.json').then(function (r) {
-      if (!r.ok) { throw new Error(HE ? 'ה-tenant "' + tenant + '" לא נמצא.' + (LOCAL ? ' בדקו את kit.config.js.' : '') : 'tenant "' + tenant + '" was not found.' + (LOCAL ? ' Check kit.config.js.' : '')); }
-      return r.json();
-    });
-  }
-
   /* On the web: a two-field form that reloads the page with your tenant and channel. In the kit, kit.config.js does this. */
   function tenantForm(id) {
     var box = document.getElementById(id);
@@ -83,7 +75,7 @@
 
   window.VSExamples = {
     cdn: CDN, kit: KIT, local: LOCAL, tenant: TENANT, channel: CHANNEL,
-    put: put, showSource: showSource, tagHtml: tagHtml, playerTag: playerTag, quiet: quiet, tenantConfig: tenantConfig,
+    put: put, showSource: showSource, tagHtml: tagHtml, playerTag: playerTag, quiet: quiet,
     tenantForm: tenantForm
   };
 })();

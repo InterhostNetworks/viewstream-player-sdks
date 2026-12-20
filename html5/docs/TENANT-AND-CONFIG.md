@@ -35,31 +35,15 @@ configuration yet: ask your ViewStream contact.
 | Way | Use it when | What you write |
 |---|---|---|
 | **iframe** | Almost always. ViewStream chooses the stream and settings, so nothing on your site changes when they do | `https://player.viewstream.co.il/e/<tenant>/live/<channel>` in an `<iframe>` |
-| **Player tag** | Your page must listen to player events or lay itself out around the player. Agree it with ViewStream first | One `<script>` tag for `embed.js` with `data-src` and `data-tenant` |
+| **Player tag** | Your page must listen to player events or lay itself out around the player. Agree it with ViewStream first | A Delivery lookup and an `embed.js` player tag |
 | **Share link** | You only need a link to send or post | `https://player.viewstream.co.il/w/<tenant>/live/<channel>` |
 
 In each address, `live/<channel>` can also be `vod/<video id>` or `clip/<clip id>`. Studio's **Embed & share** writes
 all three for you, with the right ids.
 
-For the player tag you also need your **CDN host**. It is the `cdn_hostname` value in your configuration (the address
-in step 1). A live channel's stream is then:
+Open the [live channel example](../examples/live-channel.html) and copy the code into your page. On each load it reads the selected channel from the Delivery API and passes its published `playback.src` to the player unchanged. It supplies the tenant and channel IDs for the programme guide. See [EMBED.md](EMBED.md) for integration details.
 
-```
-https://<cdn-host>/live/<tenant>/<channel>/master.m3u8
-```
-
-```html
-<div id="player"></div>
-<script async src="https://player.viewstream.co.il/embed.js"
-        data-target="#player"
-        data-src="https://<cdn-host>/live/<tenant>/<channel>/master.m3u8"
-        data-tenant="<tenant>"
-        data-lang="en"></script>
-```
-
-From `data-tenant` and the stream address, the player finds your configuration and your programme guide by itself.
-Working examples: `examples/iframe.html`, `examples/live-channel.html` and `examples/player-tag.html`. More detail:
-[EMBED.md](EMBED.md).
+The page’s origin must be allowed to read this site’s Delivery API. For an external website, add its exact origin in the site’s Headless settings in Studio. To test your own channel locally, include your localhost origin and port.
 
 ## 3. Where features are configured
 
@@ -93,11 +77,10 @@ You can read any of them:
 `configDoc` in `data-options` is a partial configuration that the player merges over your published one. Use it to try
 a change on a test page:
 
-```html
-<script async src="https://player.viewstream.co.il/embed.js"
-        data-src="https://<cdn-host>/live/<tenant>/<channel>/master.m3u8"
-        data-tenant="<tenant>"
-        data-options='{"configDoc": {"controls": {"speed": false}, "live": {"max_seek_back_s": 300}}}'></script>
+In the copied live example, pass this object as the last argument to `mountLiveChannel`.
+
+```json
+{"configDoc": {"controls": {"speed": false}, "live": {"max_seek_back_s": 300}}}
 ```
 
 When you are happy, set the same keys in Studio and remove `configDoc` from the page. Settings left on a page keep
@@ -112,17 +95,19 @@ Each row names the configuration key. The values and defaults are in [OPTIONS.md
 
 | You want | Set |
 |---|---|
-| A ready-made look | `skin` (`classic`, `cinema`, `neon`, `glass`, `minimal`, `emoji`, `retro`, or an id from the [skin library](https://player.viewstream.co.il/skins/)) |
+| A ready-made look | `skin` (`classic`, `cinema`, `neon`, `glass`, `minimal`, `emoji`, `retro`, `round`, or an id from the [skin library](https://player.viewstream.co.il/skins/)) |
 | Your own look | Design a theme on the workbench and send it to us: [THEMING.md](THEMING.md) |
 | Your brand color, logo, watermark | `branding.color`, `branding.logo`, `branding.logo_position`, `branding.watermark` |
 | Dark, light, or follow the device | `theme` |
 | The player's language | `lang` (`he`, `en`, `ru`, `ar`) |
-| Hide or show a button | `controls.*`: `speed`, `quality_menu`, `captions`, `chapters`, `share`, `pip`, `cast`, `fullscreen`, `volume`, `seek_buttons`, `stats` |
+| Hide or show a button | `controls.*`: `speed`, `quality_menu`, `captions`, `chapters`, `share`, `pip`, `cast`, `fullscreen`, `volume`, `seek_buttons`, `stats`, `settings` (the gear) |
 | Start playing by itself | `controls.autoplay_muted`. Browsers allow autoplay only when muted |
 | Subtitles on from the start | `playback.captions_default: "on"` with `playback.captions_lang` |
 | Larger or high-contrast subtitles | `playback.captions_style` |
 | Viewers continue where they stopped | `playback.resume` |
 | The programme card and programme seek bar on live | `live.epg_overlay`, `live.programme_bar` |
+| A sliding panel with today's programme guide | `guide_panel.enabled`, `guide_panel.channel`, `guide_panel.title`, `guide_panel.side` |
+| The player's shape: follows the video (`auto`), always 16:9 (`landscape`) or always 9:16 (`portrait`) | `layout.shape` |
 | Start-over, previous and next programme | `live.start_over_button`, `live.prev_next_buttons` |
 | Limit how far viewers rewind a live channel | `live.max_seek_back_s` (`0` is live only) |
 | A restart button on channels with no guide | `live.restart_button`, `live.restart_back_s` |
@@ -152,7 +137,7 @@ Examples to try: `examples/configuration.html` (look and controls), `examples/ad
 | What you see | Likely reason |
 |---|---|
 | "Not found" at `/player/config/<tenant>.json` | The tenant name is wrong, or there is no player configuration yet |
-| The player loads but the stream does not play | The CDN host or the channel name in `data-src` is wrong. Copy the address from Studio |
+| The player loads but the stream does not play | Check the tenant, channel and published playback in the Delivery response |
 | Playback is refused (the `vsdeny` event) | A playback rule refused it: token, country or blackout. Ask your ViewStream contact |
 | The player works on one site and refuses to play on another | The second site is missing from `embed.allowed_domains` |
 | A setting in Studio has no effect | The page sets the same thing in a `data-*` attribute or in `configDoc`, and the page wins |
